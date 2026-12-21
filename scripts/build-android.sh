@@ -40,10 +40,17 @@ if ids:
     ui=(shared/'index.html').read_text(encoding='utf-8').replace('<body>','<body data-platform="android">')
     ui=ui.replace('../mark.svg','mark.svg').replace('<a id="home" href="../" aria-label="Akha Hymns homepage">','<span class="brand-static">').replace('<span>Akha Hymns</span></a>','<span>Akha Hymns</span></span>')
     (assets/'index.html').write_text(ui,encoding='utf-8')
-    for name in ('reader.css','reader.mjs'):shutil.copyfile(shared/name,assets/name)
+    for name in ('reader.css','reader.mjs','hymn-crops.mjs'):shutil.copyfile(shared/name,assets/name)
     shutil.copyfile('docs/mark.svg',assets/'mark.svg')
     entries=[{k:s.get(k) for k in ('number','title','score')} for s in x['songs']]
-    (assets/'songbook.mjs').write_text('export const songs = '+json.dumps(entries,ensure_ascii=True,separators=(',',':'))+';'+chr(10), encoding='utf-8')
+    canonical=(shared/'songbook.mjs').read_text(encoding='utf-8')
+    dev=json.loads(canonical.removeprefix('export const songs = ').strip().removesuffix(';'))
+    def identity(s):
+        r=s.get('score') or {}
+        return s['number'],s['title'],r.get('id'),r.get('pages')
+    if list(map(identity,entries))!=list(map(identity,dev)):
+        raise SystemExit('Regenerate score assets and catalog for the supplied edition')
+    shutil.copyfile(shared/'songbook.mjs',assets/'songbook.mjs')
     rendered=pathlib.Path('private/rendered/score')
     if rendered.is_dir():
         rs=pathlib.Path(sys.argv[3])/'score'
@@ -56,7 +63,7 @@ if ids:
                 shutil.copyfile(f,rs/key/f.name)
 pathlib.Path(sys.argv[2]).write_text('window.BUNDLED_CATALOG = '+json.dumps(x,ensure_ascii=True)+';\n')
 PY
-    output=private/Akha-Hymns-1.1.0.apk
+    output=private/Akha-Hymns-1.2.0.apk
 fi
 javac --release 8 -encoding UTF-8 -cp "$path" -d "$w/classes" android/MainActivity.java
 jar cf "$w/input.jar" -C "$w/classes" .

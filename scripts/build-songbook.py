@@ -32,7 +32,10 @@ for f in a.source.glob('*.pdf'):
  files.append(key);spread_count+=pages
  for n in range(first,last+1):
   if n not in titles or n in score:raise ValueError(f'bad score mapping: {n}')
-  score[n]={'id':key,'page':min((n-first)//2+1,pages),'pages':pages}
+  spread=min((n-first)//2+1,pages)
+  # Hymn 53 fills the first spread alone; 54 and 55 share the next one.
+  if key=='53-55' and n>=54:spread=2
+  score[n]={'id':key,'page':spread,'pages':pages}
 if set(score)!=set(range(1,222)).union(range(287,303)):raise ValueError('unexpected score coverage')
 raw={'version':1,'edition':'Akha Hymns · source edition','songs':[{'number':n,'title':t,'blocks':[],'score':score.get(n)} for n,t in sorted(titles.items())]}
 a.catalog.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
