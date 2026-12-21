@@ -6,7 +6,7 @@ An offline hymn reader, built for Android first. Search by hymn number, title, o
 - [Product requirements](docs/PRD.md)
 - [Content intake and catalog format](docs/CONTENT.md)
 
-This public repository uses fictional samples. It does not contain the supplied hymnbook or its lyrics. You can import a reviewed version 1 JSON catalog from Android Files, or set CATALOG_JSON when building a private APK. The app stores imported content on the device. Do not publish a populated build without redistribution permission.
+The Android development build defaults to fictional samples, but the signed 1.0.0 release includes the supplied score edition. Set CATALOG_JSON when building a populated APK. Keep unrelated files and signing keys out of the repository.
 
 ## Development
 
@@ -16,6 +16,6 @@ The build script uses Java 21, Android 34 android.jar, Google D8/R8, aapt, zipal
 
 ## Homepage and browser reader
 
-The live site is https://prof-lijar.github.io/akha-hymns-app/. Choose Hymns.zip directly in the web reader. PDF.js renders the originals and fflate opens the archive, with both libraries served from the same site. The ZIP is read in the browser, optionally kept in IndexedDB for reopening, and never submitted to the server. There is no public copy of the original hymnbook in this repository.
+The live site is https://prof-lijar.github.io/akha-hymns-app/. It opens directly to the built-in original hymn index. The web reader searches 302 Akha titles by number or title and includes 119 original score spreads for 237 hymns. The remaining titles are marked as index only. The originals are presented as printed, without an unverified lyric transcription. No file chooser, account or upload is required.
 
-The web reader searches the original index by number and Akha title. It intentionally doesn't guess at lyric transcription from the legacy score notation. The Android source edition also displays original scores, and remains separate from the Android sample download.
+The signed Android release bundles the original score PDFs and rendered pages. The public website includes the rendered score pages and the index, not the input ZIP. Visiting the website requires a connection; the installed Android app works without one.
