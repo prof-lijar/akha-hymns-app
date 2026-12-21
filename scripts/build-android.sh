@@ -19,13 +19,36 @@ mkdir -p "$w"/{classes,dex,assets}
 cp web/{index.html,style.css,catalog.js,bundled.js,app.js} "$w/assets/"
 output=build/akha-hymns-preview.apk
 if [[ -n ${CATALOG_JSON:-} ]]; then
-    python3 - "$CATALOG_JSON" "$w/assets/bundled.js" <<'PY'
-import json, pathlib, sys
+    python3 - "$CATALOG_JSON" "$w/assets/bundled.js" "$w/assets" <<'PY'
+import json, os, pathlib, re, shutil, sys
 raw=pathlib.Path(sys.argv[1]); assert raw.stat().st_size <= 4_000_000
 x=json.loads(raw.read_text(encoding='utf-8'))
+ids={s['score']['id'] for s in x.get('songs',[]) if s.get('score')}
+if ids:
+    folder=pathlib.Path(os.environ.get('SCORE_DIR','private/source-pdfs')).resolve()
+    if not folder.is_relative_to((pathlib.Path.cwd()/'private').resolve()): raise SystemExit('Scores must come from private/')
+    dst=pathlib.Path(sys.argv[3])/'scores'; dst.mkdir()
+    for key in sorted(ids):
+        if not re.fullmatch(r'[1-9][0-9]{0,2}-[1-9][0-9]{0,2}',key):raise SystemExit('Invalid score ID')
+        normal=folder/(key+'.pdf'); duplicate=folder/(key+' (1).pdf')
+        f=normal if normal.is_file() else duplicate
+        with f.open('rb') as src:
+            if src.read(5)!=b'%PDF-':raise SystemExit('Invalid score PDF: '+key)
+        shutil.copyfile(f,dst/(key+'.pdf'))
+    print('Bundled source volumes:',len(ids))
+    rendered=pathlib.Path('private/rendered/score')
+    if rendered.is_dir():
+        rs=pathlib.Path(sys.argv[3])/'score'
+        for key in sorted(ids):
+            pages=next(s['score']['pages'] for s in x['songs'] if s.get('score') and s['score']['id']==key)
+            (rs/key).mkdir(parents=True)
+            for i in range(1,pages+1):
+                f=rendered/key/(str(i)+'.png')
+                if not f.is_file() or f.stat().st_size<4096:raise SystemExit('Rendered score missing: '+key+'/'+str(i))
+                shutil.copyfile(f,rs/key/f.name)
 pathlib.Path(sys.argv[2]).write_text('window.BUNDLED_CATALOG = '+json.dumps(x,ensure_ascii=True)+';\n')
 PY
-    output=private/akha-hymns-with-catalog.apk
+    output=private/Akha-Hymns-1.0.0.apk
 fi
 javac --release 8 -encoding UTF-8 -cp "$path" -d "$w/classes" android/MainActivity.java
 jar cf "$w/input.jar" -C "$w/classes" .

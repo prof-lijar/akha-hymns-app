@@ -9,7 +9,9 @@ const Catalog = (() => {
       if(!Number.isSafeInteger(s?.number)||s.number<1||seen.has(s.number)||typeof s.title!=='string'||!s.title.trim()||s.title.length>400||!Array.isArray(s.blocks)||s.blocks.length>100) throw Error('The catalog has an invalid or duplicate hymn.');
       seen.add(s.number);
       const blocks=s.blocks.map(b=>{if(typeof b?.text!=='string'||!b.text.trim()||b.text.length>16000||!['verse','chorus','lyrics'].includes(b.kind)) throw Error('The catalog has an invalid lyric block.');return {kind:b.kind,text:b.text};});
-      return {number:s.number,title:s.title,blocks,lyrics:blocks.map(b=>b.text).join(' ')};
+      const q=s.score;
+      if(q!=null && (!/^[1-9][0-9]{0,2}-[1-9][0-9]{0,2}$/u.test(q.id)||!Number.isInteger(q.page)||!Number.isInteger(q.pages)||q.page<1||q.pages>99||q.page>q.pages))throw Error('The catalog has an invalid score reference.');
+      return {number:s.number,title:s.title,blocks,score:q?{id:q.id,page:q.page,pages:q.pages}:null,lyrics:blocks.map(b=>b.text).join(' ')};
     }).sort((a,b)=>a.number-b.number);
     return {edition:raw.edition,songs};
   }

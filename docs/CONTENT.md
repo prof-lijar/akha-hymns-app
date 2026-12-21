@@ -13,3 +13,7 @@ Use a top-level version integer (1), an edition label, and a songs array. Each s
     {"version":1,"edition":"Example","songs":[{"number":1,"title":"Morning light","blocks":[{"kind":"verse","text":"Morning light across the hills."}]}]}
 
 When the ZIP is on superjar01, run **python3 scripts/audit-hymns.py private/Hymns.zip --extract-to private/source-pdfs** from the project root. The audit reports duplicates and missing ranges without processing PDFs as code.
+
+## Build the private source edition
+
+After extracting the ZIP, run build-songbook.py with private/source-pdfs and private/songbook.json. It validates 302 Unicode index titles, 237 matching score entries, the missing 222–286 range, and the expected spread counts. Optionally run render-scores.py with that catalog, source directory, and private/rendered/score before building. This creates high-resolution visual copies so the printed lyrics can be read offline without font substitution. Then build with CATALOG_JSON=private/songbook.json. Never add the private folder to git.
