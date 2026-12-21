@@ -1,0 +1,7 @@
+/private/
+*.apk
+*.jks
+.env*
+/.toolcache/
+/build/
+/keys/
