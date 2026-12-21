@@ -19,3 +19,7 @@ The build script uses Java 21, Android 34 android.jar, Google D8/R8, aapt, zipal
 The live site is https://prof-lijar.github.io/akha-hymns-app/. It opens directly to the built-in original hymn index. The web reader searches 302 Akha titles by number or title and includes 119 original score spreads for 237 hymns. The remaining titles are marked as index only. The originals are presented as printed, without an unverified lyric transcription. No file chooser, account or upload is required.
 
 The signed Android release bundles the original score PDFs and rendered pages. The public website includes the rendered score pages and the index, not the input ZIP. Visiting the website requires a connection; the installed Android app works without one.
+
+## 1.1 interface
+
+See [design notes](docs/DESIGN.md). Web and the Android source edition share the cobalt reader, saved hymns, recent hymn shortcut, and whole/left/right page views.

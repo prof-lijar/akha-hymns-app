@@ -20,11 +20,15 @@ public class MainActivity extends Activity {
         FILES.put("index.html","text/html"); FILES.put("style.css","text/css");
         FILES.put("catalog.js","application/javascript"); FILES.put("bundled.js","application/javascript");
         FILES.put("app.js","application/javascript");
+        FILES.put("reader.css","text/css"); FILES.put("reader.mjs","application/javascript");
+        FILES.put("songbook.mjs","application/javascript"); FILES.put("mark.svg","image/svg+xml");
     }
     private WebView web;
     private ValueCallback<Uri[]> picker;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(25,31,64));
+        getWindow().setNavigationBarColor(Color.rgb(25,31,64));
         web=new WebView(this); setContentView(web);
         WebSettings s=web.getSettings(); s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(true); s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);

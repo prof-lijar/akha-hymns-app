@@ -20,7 +20,7 @@ cp web/{index.html,style.css,catalog.js,bundled.js,app.js} "$w/assets/"
 output=build/akha-hymns-preview.apk
 if [[ -n ${CATALOG_JSON:-} ]]; then
     python3 - "$CATALOG_JSON" "$w/assets/bundled.js" "$w/assets" <<'PY'
-import json, os, pathlib, re, shutil, sys
+import html, json, os, pathlib, re, shutil, sys
 raw=pathlib.Path(sys.argv[1]); assert raw.stat().st_size <= 4_000_000
 x=json.loads(raw.read_text(encoding='utf-8'))
 ids={s['score']['id'] for s in x.get('songs',[]) if s.get('score')}
@@ -36,6 +36,14 @@ if ids:
             if src.read(5)!=b'%PDF-':raise SystemExit('Invalid score PDF: '+key)
         shutil.copyfile(f,dst/(key+'.pdf'))
     print('Bundled source volumes:',len(ids))
+    assets=pathlib.Path(sys.argv[3]); shared=pathlib.Path('docs/read')
+    ui=(shared/'index.html').read_text(encoding='utf-8').replace('<body>','<body data-platform="android">')
+    ui=ui.replace('../mark.svg','mark.svg').replace('<a id="home" href="../" aria-label="Akha Hymns homepage">','<span class="brand-static">').replace('<span>Akha Hymns</span></a>','<span>Akha Hymns</span></span>')
+    (assets/'index.html').write_text(ui,encoding='utf-8')
+    for name in ('reader.css','reader.mjs'):shutil.copyfile(shared/name,assets/name)
+    shutil.copyfile('docs/mark.svg',assets/'mark.svg')
+    entries=[{k:s.get(k) for k in ('number','title','score')} for s in x['songs']]
+    (assets/'songbook.mjs').write_text('export const songs = '+json.dumps(entries,ensure_ascii=True,separators=(',',':'))+';'+chr(10), encoding='utf-8')
     rendered=pathlib.Path('private/rendered/score')
     if rendered.is_dir():
         rs=pathlib.Path(sys.argv[3])/'score'
@@ -48,7 +56,7 @@ if ids:
                 shutil.copyfile(f,rs/key/f.name)
 pathlib.Path(sys.argv[2]).write_text('window.BUNDLED_CATALOG = '+json.dumps(x,ensure_ascii=True)+';\n')
 PY
-    output=private/Akha-Hymns-1.0.0.apk
+    output=private/Akha-Hymns-1.1.0.apk
 fi
 javac --release 8 -encoding UTF-8 -cp "$path" -d "$w/classes" android/MainActivity.java
 jar cf "$w/input.jar" -C "$w/classes" .
