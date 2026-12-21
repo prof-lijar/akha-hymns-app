@@ -16,4 +16,6 @@ The build script uses Java 21, Android 34 android.jar, Google D8/R8, aapt, zipal
 
 ## Homepage and browser reader
 
-The HTML homepage and browser reader live in docs/ for GitHub Pages. Run the stage-website script after changing shared reader code. The website repository contains demonstration data only unless the hymnbook has been explicitly cleared for public redistribution. The Android source edition uses the original score pages for lyrics and does not offer full-text search within those images.
+The live site is https://prof-lijar.github.io/akha-hymns-app/. Choose Hymns.zip directly in the web reader. PDF.js renders the originals and fflate opens the archive, with both libraries served from the same site. The ZIP is read in the browser, optionally kept in IndexedDB for reopening, and never submitted to the server. There is no public copy of the original hymnbook in this repository.
+
+The web reader searches the original index by number and Akha title. It intentionally doesn't guess at lyric transcription from the legacy score notation. The Android source edition also displays original scores, and remains separate from the Android sample download.
