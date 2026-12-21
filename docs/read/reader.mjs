@@ -12,10 +12,12 @@ async function pdf() {
   a.GlobalWorkerOptions.workerSrc = url('./vendor/pdf.worker.min.mjs');
   pdfApi = a; return a;
 }
+const pdfJobs=new WeakMap();
+async function closePDF(doc){try{await pdfJobs.get(doc)?.destroy();}catch(_){} pdfJobs.delete(doc);}
 async function openPDF(bytes) {
   const a = await pdf();
   const job = a.getDocument({data:bytes.slice(), isEvalSupported:false, enableXfa:false, useWasm:true, cMapPacked:true, cMapUrl:url('./vendor/cmaps/'), standardFontDataUrl:url('./vendor/standard_fonts/'), wasmUrl:url('./vendor/wasm/')});
-  try { return await job.promise; } catch (e) { await job.destroy().catch(()=>{}); throw e; }
+  try { const doc=await job.promise; pdfJobs.set(doc,job); return doc; } catch (e) { await job.destroy().catch(()=>{}); throw e; }
 }
 function status(msg){ el('status').textContent = msg; }
 async function indexTitles(bytes) {
@@ -30,7 +32,7 @@ async function indexTitles(bytes) {
       for(const row of lines){const s=row.parts.sort((a,b)=>a.x-b.x).map(x=>x.s).join(' ');const a=s.match(/^(\d{1,3})\s+(.+?)$/u); if(a){const id=Number(a[1]);if(id>0&&id<=500&&!entries.has(id))entries.set(id,a[2]);}}
       p.cleanup();
     }
-  } finally { await doc.destroy(); }
+  } finally { await closePDF(doc); }
   if(!entries.size) throw Error('The ZIP index doesn’t contain readable song titles.');
   return entries;
 }
@@ -57,7 +59,7 @@ async function ingest(blob, persist) {
   for(const [id, volume] of volumes){for(let n=volume.first;n<=volume.last;n++)if(!scores.has(n))scores.set(n,{id,page:Math.floor((n-volume.first)/2)+1});}
   const ids=[...new Set([...titles.keys(),...scores.keys()])].sort((a,b)=>a-b);
   const nextSongs=ids.map(n=>({n,title:titles.get(n)||'Hymn '+n,score:scores.get(n)||null}));
-  version++; if(render)render.cancel(); const before=activeDoc; activeDoc=null;if(before)await before.doc.destroy().catch(()=>{});
+  version++; if(render)render.cancel(); const before=activeDoc; activeDoc=null;if(before)await closePDF(before.doc);
   files=volumes; songs=nextSongs; book=blob.name||'Akha hymnbook'; chosen=null;
   mode='all'; el('find').value=''; history.replaceState(null,'',location.pathname); showBrowse();
   const ready=nextSongs.filter(s=>s.score).length;
@@ -73,7 +75,7 @@ function showSong(s,push){if(push){scrollBefore=scrollY;history.pushState({hymn:
 function scale(){const canvas=el('page'), box=el('viewport');if(canvas.width)canvas.style.width=Math.round(box.clientWidth*zoom)+'px';el('fit').textContent=zoom===1?'Fit':Math.round(zoom*100)+'%';el('less').disabled=zoom<=1;el('more').disabled=zoom>=3;}
 async function draw(){const mine=++version, id=chosen?.score?.id; if(!id)return; if(render)render.cancel();el('page').hidden=true;el('renderNote').textContent='Opening the original score…';el('pager').textContent='';el('prev').disabled=true;el('next').disabled=true;
  try{
-  if(activeDoc?.id!==id){const next=await openPDF(files.get(id).bytes);if(mine!==version){await next.destroy();return;}const old=activeDoc;activeDoc={id,doc:next};if(old)await old.doc.destroy().catch(()=>{});}
+  if(activeDoc?.id!==id){const next=await openPDF(files.get(id).bytes);if(mine!==version){await closePDF(next);return;}const old=activeDoc;activeDoc={id,doc:next};if(old)await closePDF(old.doc);}
   if(mine!==version)return;
   const d=activeDoc.doc;page=Math.min(d.numPages,Math.max(1,page));const p=await d.getPage(page);if(mine!==version)return;
   const original=p.getViewport({scale:1}); const view=p.getViewport({scale:2100/Math.max(original.width,original.height)});const canvas=document.createElement('canvas');canvas.width=Math.ceil(view.width);canvas.height=Math.ceil(view.height);
@@ -86,5 +88,5 @@ el('find').oninput=list;for(const id of ['all','available','favorites'])el(id).o
 el('save').onclick=()=>{if(!chosen)return;const id=chosen.n;favorites.has(id)?favorites.delete(id):favorites.add(id);try{localStorage.setItem('akha-web-saved',JSON.stringify([...favorites]));}catch(_){}mark();};
 el('back').onclick=()=>history.back();window.addEventListener('popstate',e=>{const song=songs.find(x=>x.n===e.state?.hymn);if(song)showSong(song,false);else{showBrowse();window.scrollTo(0,scrollBefore);}});
 el('prev').onclick=()=>{page--;draw();};el('next').onclick=()=>{page++;draw();};el('more').onclick=()=>{zoom=Math.min(3,zoom+.5);scale();};el('less').onclick=()=>{zoom=Math.max(1,zoom-.5);scale();};el('fit').onclick=()=>{zoom=1;scale();el('viewport').scrollTo(0,0);};window.addEventListener('resize',()=>{if(chosen?.score)scale();});
-el('forget').onclick=async()=>{if(!window.confirm('Remove the hymn ZIP stored in this browser? Your original file won’t be changed.'))return;try{await db('clear');}catch(_){status('This browser couldn’t clear the stored copy.');return;}version++;if(render)render.cancel();const old=activeDoc;activeDoc=null;if(old)await old.doc.destroy().catch(()=>{});files=new Map();songs=[];book=null;history.replaceState(null,'',location.pathname);showBrowse();status('The stored copy was removed.');};
+el('forget').onclick=async()=>{if(!window.confirm('Remove the hymn ZIP stored in this browser? Your original file won’t be changed.'))return;try{await db('clear');}catch(_){status('This browser couldn’t clear the stored copy.');return;}version++;if(render)render.cancel();const old=activeDoc;activeDoc=null;if(old)await closePDF(old.doc);files=new Map();songs=[];book=null;history.replaceState(null,'',location.pathname);showBrowse();status('The stored copy was removed.');};
 try{const cached=await db('load');if(cached){status('Opening your saved hymnbook…');await ingest(cached,false);}}catch(_){status('The saved hymnbook couldn’t be reopened. Choose the ZIP again.');}
